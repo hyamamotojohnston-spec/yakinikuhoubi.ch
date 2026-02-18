@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>烧肉 ほうび - 顾客问卷调查</title>
+    <style>
+        /* 中国語を美しく表示するためのフォント指定 */
+        body { 
+            font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", sans-serif; 
+            text-align: center; 
+            background-color: #000; 
+            color: #fff; 
+            padding: 20px;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container { 
+            max-width: 450px; 
+            width: 100%;
+            border: 1px solid #D4AF37; 
+            padding: 40px 20px; 
+            border-radius: 15px; 
+            background: #111;
+            box-shadow: 0 4px 20px rgba(212, 175, 55, 0.15);
+        }
+        .shop-name { color: #D4AF37; font-weight: bold; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.1em; font-size: 1.1rem; }
+        h1 { font-size: 1.4rem; margin-bottom: 25px; line-height: 1.5; color: #fff; }
+        p { color: #ccc; margin-bottom: 30px; line-height: 1.6; font-size: 0.95rem; }
+        
+        /* 画面切り替え用 */
+        .step { display: none; opacity: 0; transition: opacity 0.3s ease-in-out; }
+        .step.active { display: block; opacity: 1; }
+
+        /* 評価リスト */
+        .rating-list { display: flex; flex-direction: column; gap: 12px; margin: 25px 0; }
+        .rating-item {
+            display: flex; align-items: center; padding: 18px 20px;
+            background: #222; border: 1px solid #444; border-radius: 12px;
+            cursor: pointer; transition: all 0.2s ease;
+        }
+        .rating-item:active { background: #D4AF37; color: #000; transform: scale(0.98); }
+        .stars-display { font-size: 1.3rem; color: #D4AF37; margin-right: 15px; min-width: 100px; text-align: left; }
+        .rating-item:active .stars-display { color: #000; }
+        .rating-text { font-size: 1rem; font-weight: bold; }
+
+        /* 入力フォーム */
+        .feedback-textarea {
+            width: 100%; height: 150px; background-color: #222; border: 1px solid #444;
+            border-radius: 10px; color: #fff; padding: 15px; font-size: 1rem;
+            box-sizing: border-box; margin-bottom: 25px; resize: none; outline: none;
+            font-family: inherit;
+        }
+        .feedback-textarea:focus { border-color: #D4AF37; }
+
+        .btn {
+            display: inline-block; width: 100%; padding: 16px;
+            background-color: #D4AF37; color: #000; border-radius: 35px;
+            font-weight: bold; font-size: 1.1rem; border: none; cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .btn:disabled { opacity: 0.7; cursor: not-allowed; }
+
+        /* サンクスページ用 */
+        .thanks-title { color: #D4AF37; font-size: 1.5rem; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="shop-name">焼肉ほうび<br>(Yakiniku Houbi)</div>
+
+    <div id="step-1" class="step active">
+        <h1>非常感谢您<br>今天的惠顾</h1>
+        <p>为了提供更好的服务，希望您能抽出宝贵的时间提供反馈。</p>
+        <button class="btn" onclick="nextStep(2)">下一步</button>
+    </div>
+
+    <div id="step-2" class="step">
+        <h1>您对今天的用餐体验满意吗？</h1>
+        <div class="rating-list">
+            <div class="rating-item" onclick="handleRating(5)">
+                <span class="stars-display">★★★★★</span>
+                <span class="rating-text">非常满意</span>
+            </div>
+            <div class="rating-item" onclick="handleRating(4)">
+                <span class="stars-display">★★★★</span>
+                <span class="rating-text">满意</span>
+            </div>
+            <div class="rating-item" onclick="handleRating(3)">
+                <span class="stars-display">★★★</span>
+                <span class="rating-text">一般</span>
+            </div>
+            <div class="rating-item" onclick="handleRating(2)">
+                <span class="stars-display">★★</span>
+                <span class="rating-text">不满意</span>
+            </div>
+            <div class="rating-item" onclick="handleRating(1)">
+                <span class="stars-display">★</span>
+                <span class="rating-text">非常不满意</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="step-3" class="step">
+        <h1>您的宝贵意见</h1>
+        <p>非常抱歉没能让您完全满意。请告诉我们还有哪些可以改进的地方。</p>
+        <textarea id="feedback-text" class="feedback-textarea" placeholder="请在此输入您的意见或建议..."></textarea>
+        <button class="btn" id="submit-btn" onclick="submitFeedback()">提交意见</button>
+    </div>
+
+    <div id="step-4" class="step">
+        <h1 class="thanks-title">感谢您提供<br>宝贵的意见</h1>
+        <p>我们由衷感谢您的真实反馈。<br><br>您的意见将帮助我们在未来为所有顾客提供更优质的服务。</p>
+    </div>
+
+</div>
+
+<script>
+    let currentRating = 0;
+    
+    // 計測用パラメータ（langを "zh-CN" に変更）
+    const TRACKING = {
+        openExternalBrowser: 1,
+        lang: "zh-CN",
+        utm_source: "yakiniku-houbi",
+        utm_medium: "QRcode",
+        utm_campaign: "QRentry"
+    };
+
+    function nextStep(stepNumber) {
+        document.querySelectorAll('.step').forEach(s => {
+            s.classList.remove('active');
+        });
+        document.getElementById(`step-${stepNumber}`).classList.add('active');
+    }
+
+    function handleRating(rate) {
+        currentRating = rate;
+        
+        // ★4以上ならGoogle Mapsへ、★3以下ならフォーム(Step 3)へ
+        if (rate >= 4) {
+            window.location.href = "https://g.page/r/CSW75g-ySMbyEAE/review";
+        } else {
+            nextStep(3);
+        }
+    }
+
+    function submitFeedback() {
+        const feedbackText = document.getElementById('feedback-text').value;
+        const submitBtn = document.getElementById('submit-btn');
+        
+        // 送信中のボタン表示を中国語に変更
+        submitBtn.textContent = "提交中...";
+        submitBtn.disabled = true;
+
+        setTimeout(() => {
+            nextStep(4);
+        }, 800);
+    }
+</script>
+
+</body>
+</html>
